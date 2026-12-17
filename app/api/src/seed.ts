@@ -532,7 +532,7 @@ async function main(): Promise<void> {
   if (fresh) {
     console.log("Fresh reseed requested: clearing all tables...");
     await wipeDatabase();
-    const patterns = ["leaderboard:*", "session:*", "deadline:*", "bank:*"];
+    const patterns = ["leaderboard:*", "session:*", "deadline:*", "bank:*", "participant:*"];
     let redisRemoved = 0;
     for (const pattern of patterns) {
       redisRemoved += await flushPattern(pattern);
