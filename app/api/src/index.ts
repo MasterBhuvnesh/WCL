@@ -110,6 +110,10 @@ app.use(notFoundHandler);
 app.use(errorHandler);
 
 const server = http.createServer(app);
+// Outlive the ALB's 60 s idle timeout: if the API closes an idle socket first,
+// the ALB can send a request into it and answer 502 itself (1 in 322,830 at 5k).
+server.keepAliveTimeout = 65_000;
+server.headersTimeout = 66_000;
 attachAdminWs(server);
 
 // Development seeds demo data with `bun run seed`; production self-initializes.
