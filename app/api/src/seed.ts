@@ -48,7 +48,8 @@ type ParticipantRow = typeof participants.$inferInsert;
 
 const EXAM_ID = "WCL-EXAM";
 const QUESTION_COUNT = 100;
-const PARTICIPANT_COUNT = 700;
+// Load tests need more candidates: SEED_PARTICIPANTS=15000 bun run seed --fresh
+const PARTICIPANT_COUNT = Number(process.env.SEED_PARTICIPANTS ?? 700);
 const CHUNK_SIZE = 100;
 
 /** A generated question independent of its final database identifiers. */
@@ -652,7 +653,7 @@ async function main(): Promise<void> {
   console.log(`Admins:        1`);
   console.log("--------------------------------------------------");
   console.log("Development credentials:");
-  console.log(`  Candidates: user001 .. user700  / ${env.PARTICIPANT_PASSWORD}  (examId WCL-EXAM)`);
+  console.log(`  Candidates: user001 .. user${String(PARTICIPANT_COUNT).padStart(3, "0")}  / ${env.PARTICIPANT_PASSWORD}  (examId WCL-EXAM)`);
   console.log("  Admin:      admin@wcl.local      / adminpass");
   console.log("--------------------------------------------------");
 

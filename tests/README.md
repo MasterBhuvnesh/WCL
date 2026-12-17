@@ -7,6 +7,10 @@ it, point the tests at it.
 ```
 tests/
   load/exam-flow.js          k6 load test: full candidate lifecycle, 10..1500 VUs
+  load/scale.js              k6 capacity test: real client cadence, 5k..15k VUs, herd profile
+  load/calibrate.ts          CPU-ms per request (API, Postgres, Redis) for server sizing
+  load/argon2-bench.ts       login password-hash cost on a given machine
+  load/results/              raw calibration output (17 Dec 2026)
   integration/               plain `bun run` correctness scripts (assert-style)
     _lib.ts                  shared fetch/login/assert helpers + API contract
     resume.test.ts           same-device + different-device (strict-binding) resume
@@ -162,6 +166,15 @@ participant count in `seed.ts` for a true 1500-unique run.
 > must run **distributed** (k6 Cloud or several agents, one IP each) or use a
 > test build with the limits raised. Expect ~0 `rate_limited` in a proper
 > distributed run; a high count on localhost is the single-IP artifact, not a bug.
+
+---
+
+### Capacity planning (5,000 to 15,000 candidates)
+
+`load/scale.js` reproduces the Electron client's exact request pattern and
+fails on any lost answer. Sizing, thresholds and the run procedure are in
+[`docs/SCALE_SINGLE_SERVER.md`](../docs/SCALE_SINGLE_SERVER.md) and
+[`docs/SCALE_ROUTED_MULTI_SERVER.md`](../docs/SCALE_ROUTED_MULTI_SERVER.md).
 
 ---
 
