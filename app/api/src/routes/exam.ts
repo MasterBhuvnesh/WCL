@@ -128,12 +128,22 @@ examRouter.use((req, res, next) =>
  * different key and pays the full verify.
  */
 const verifiedSecrets = new Set<string>();
+// Logins arriving while the first verify of a secret runs share it: without
+// this, a same-second herd ran one argon2 per login before the cache filled.
+const pendingVerifies = new Map<string, Promise<boolean>>();
 async function verifyPassword(password: string, hash: string): Promise<boolean> {
   const key = createHash("sha256").update(hash).update("\0").update(password).digest("hex");
   if (verifiedSecrets.has(key)) return true;
-  const ok = await Bun.password.verify(password, hash);
-  if (ok) verifiedSecrets.add(key);
-  return ok;
+  let pending = pendingVerifies.get(key);
+  if (!pending) {
+    pending = Bun.password.verify(password, hash).then((ok) => {
+      if (ok) verifiedSecrets.add(key);
+      return ok;
+    });
+    pendingVerifies.set(key, pending);
+    pending.finally(() => pendingVerifies.delete(key)).catch(() => {});
+  }
+  return pending;
 }
 
 /** POST /auth/login: authenticate a participant and start/reuse a session. */
