@@ -68,7 +68,7 @@ integrity path; Tier 2 items are marked.
 - [x] `/exam/submit`: finalize, return confirmation only (never the score)
 - [x] `/exam/resume`: server-authoritative state (seed, manifest, answers, deadline, remaining)
 - [x] Grading engine: no negative marking, all-or-nothing, MCQ scores only on exact set match
-- [x] Persist completed-exam results to a JSON file (`app/api/data/results.json`; interim until PostgreSQL)
+- [x] Persist completed-exam results to a JSON file (`app/api/data/results.json`; interim until PostgreSQL) — removed in `loadtest/scale-15k`: the `results` table holds them, and the per-submit rewrite was O(n²)
 - [x] Deadline enforcement by `answered_at` plus grace; availability window enforced at login
 - [x] Redis integration: sessions, deadline cache, leaderboard sorted set, pub/sub, rate limiting (idempotency via the monotonic `client_seq` upsert)
 - [x] Question bank cached in Redis (invalidated on admin question mutations)

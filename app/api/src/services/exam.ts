@@ -9,9 +9,6 @@
  */
 
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
-import { fileURLToPath } from "node:url";
 
 import { db } from "../db/index.ts";
 import {
@@ -407,32 +404,7 @@ export async function finalize(
   return { status: claimed.status, submittedAt: submittedAt.toISOString() };
 }
 
-interface ResultAnswer {
-  questionId: string;
-  type: QuestionType;
-  text: string;
-  options: { id: string; text: string; isCorrect: boolean }[];
-  selectedOptionIds: string[];
-  outcome: "correct" | "wrong" | "unanswered";
-}
-
-interface ResultRecord {
-  sessionId: string;
-  username: string;
-  examId: string;
-  status: SessionStatus;
-  startedAt: string | null;
-  submittedAt: string | null;
-  score: number;
-  maxScore: number;
-  correct: number;
-  wrong: number;
-  unanswered: number;
-  gradedAt: string;
-  answers: ResultAnswer[];
-}
-
-/** Grade the claimed session and fan the result out to DB, Redis, and the file feed. */
+/** Grade the claimed session and fan the result out to DB and Redis. */
 async function gradeAndPersist(session: SessionRow): Promise<void> {
   const bank = await getBank(session.examId);
   const bankById = new Map(bank.map((q) => [q.questionId, q]));
@@ -448,7 +420,6 @@ async function gradeAndPersist(session: SessionRow): Promise<void> {
   let correct = 0;
   let wrong = 0;
   let unanswered = 0;
-  const gradedAnswers: ResultAnswer[] = [];
 
   for (const questionId of session.servedQuestionIds) {
     const question = bankById.get(questionId);
@@ -457,28 +428,15 @@ async function gradeAndPersist(session: SessionRow): Promise<void> {
     const selected = selectionByQuestion.get(questionId) ?? [];
     const correctIds = question.options.filter((o) => o.isCorrect).map((o) => o.optionId);
 
-    let outcome: ResultAnswer["outcome"];
     if (selected.length === 0) {
       unanswered += 1;
-      outcome = "unanswered";
     } else if (isExactMatch(selected, correctIds)) {
       score += question.marks;
       correct += 1;
-      outcome = "correct";
     } else {
       score -= 0.5;
       wrong += 1;
-      outcome = "wrong";
     }
-
-    gradedAnswers.push({
-      questionId,
-      type: question.type,
-      text: question.text,
-      options: question.options.map((o) => ({ id: o.optionId, text: o.text, isCorrect: o.isCorrect })),
-      selectedOptionIds: selected,
-      outcome,
-    });
   }
 
   const [participant] = await db
@@ -515,21 +473,6 @@ async function gradeAndPersist(session: SessionRow): Promise<void> {
     JSON.stringify({ participantId: session.participantId, username, score, maxScore, submittedAt: submittedAtIso }),
   );
 
-  await appendResult({
-    sessionId: session.id,
-    username,
-    examId: session.examId,
-    status: session.status,
-    startedAt: session.startedAt ? session.startedAt.toISOString() : null,
-    submittedAt: submittedAtIso,
-    score,
-    maxScore,
-    correct,
-    wrong,
-    unanswered,
-    gradedAt: new Date().toISOString(),
-    answers: gradedAnswers,
-  });
 }
 
 /** Per-question entry in the candidate result review. NEVER carries `isCorrect`. */
@@ -624,39 +567,4 @@ export async function buildResultReview(session: CachedSession): Promise<{
     unanswered: result.unanswered,
     questions: questionsOut,
   };
-}
-
-// --- File result feed (read by the Next.js admin panel) --------------------
-
-const RESULTS_FILE = fileURLToPath(new URL("../../data/results.json", import.meta.url));
-
-// ponytail: single-process append lock (promise chain). If the API ever runs
-// multi-process, move this feed to the DB (results table already exists) or a
-// file lock; the in-memory chain only serializes writers within one process.
-let writeChain: Promise<void> = Promise.resolve();
-
-/** Append one graded result to data/results.json (read-modify-write). */
-function appendResult(record: ResultRecord): Promise<void> {
-  const next = writeChain
-    .then(async () => {
-      await mkdir(dirname(RESULTS_FILE), { recursive: true });
-      let existing: unknown[] = [];
-      try {
-        const parsed = JSON.parse(await readFile(RESULTS_FILE, "utf8")) as unknown;
-        if (Array.isArray(parsed)) existing = parsed;
-      } catch {
-        existing = [];
-      }
-      // A regrade replaces the session's record instead of duplicating it.
-      existing = existing.filter(
-        (r) => (r as { sessionId?: string } | null)?.sessionId !== record.sessionId,
-      );
-      existing.push(record);
-      await writeFile(RESULTS_FILE, JSON.stringify(existing, null, 2), "utf8");
-    })
-    .catch((err: unknown) => {
-      logger.error({ err }, "results.json append failed");
-    });
-  writeChain = next;
-  return next;
 }

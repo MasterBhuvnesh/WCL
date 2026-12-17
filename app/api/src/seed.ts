@@ -40,6 +40,7 @@ const {
   results,
   examSessions,
   integrityEvents,
+  feedback,
 } = schema;
 
 type QuestionRow = typeof questions.$inferInsert;
@@ -489,6 +490,7 @@ const EXAM_INSTRUCTIONS: string[] = [
 /** Delete every table row in a foreign-key-safe order. */
 async function wipeDatabase(): Promise<void> {
   await db.delete(integrityEvents);
+  await db.delete(feedback);
   await db.delete(auditLogs);
   await db.delete(answers);
   await db.delete(results);

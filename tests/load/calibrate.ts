@@ -159,7 +159,7 @@ await phase("heartbeat (1 answer)", USERS * ROUNDS, 200, async (k) => {
   return r.status;
 });
 
-// Submit in slices: the results.json rewrite makes later submits dearer.
+// Submit in slices: before the fix the results.json rewrite made later submits dearer.
 // Capped: each submit rewrites the whole file, so 6,000 would take hours.
 const SUBMITS = Number(process.env.SUBMITS ?? 1500);
 const SLICE = Number(process.env.SUBMIT_SLICE ?? 250);

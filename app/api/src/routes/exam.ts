@@ -8,7 +8,7 @@
 
 import { and, eq, lt } from "drizzle-orm";
 import { Router, type NextFunction, type Response } from "express";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 
 import { db } from "../db/index.ts";
@@ -107,13 +107,41 @@ export const examRouter = Router();
 // Bucketed per candidate (token identity), not per IP: a whole lab behind one
 // NAT would otherwise share a single 300/min budget. Unauthenticated requests
 // (login) fall back to the IP bucket, where 300/min is the abuse backstop.
-examRouter.use(
-  rateLimit({ bucket: "exam", limit: 300, windowSeconds: 60, key: participantRateKey }),
+const examLimiter = rateLimit({
+  bucket: "exam",
+  limit: 300,
+  windowSeconds: 60,
+  key: participantRateKey,
+});
+// Login skips this bucket: with no token it falls back to the client IP, and a
+// building behind one NAT would share 300 logins/min (700 of 1,000 refused).
+// Login has its own per-username limit and the per-IP backstop below.
+examRouter.use((req, res, next) =>
+  req.path === "/auth/login" ? next() : examLimiter(req, res, next),
 );
+
+/**
+ * Successful password checks, keyed by sha256(stored hash + password).
+ * Candidates imported without their own secret share one hash, so one argon2id
+ * run (~395 CPU-ms, docs/SCALE_SINGLE_SERVER.md) per process covers all of
+ * them instead of one per login. A wrong password or a changed hash is a
+ * different key and pays the full verify.
+ */
+const verifiedSecrets = new Set<string>();
+async function verifyPassword(password: string, hash: string): Promise<boolean> {
+  const key = createHash("sha256").update(hash).update("\0").update(password).digest("hex");
+  if (verifiedSecrets.has(key)) return true;
+  const ok = await Bun.password.verify(password, hash);
+  if (ok) verifiedSecrets.add(key);
+  return ok;
+}
 
 /** POST /auth/login: authenticate a participant and start/reuse a session. */
 examRouter.post(
   "/auth/login",
+  // Abuse backstop per IP, sized above the largest building logging in at once
+  // from one NAT.
+  rateLimit({ bucket: "login-ip", limit: 6000, windowSeconds: 60 }),
   // Per-username, not per-IP: at exam start an entire lab logs in within the
   // same minute from one NAT'd IP. 10/min per account still blocks password
   // brute force; cross-account spraying from one IP is capped by the outer
@@ -144,7 +172,7 @@ examRouter.post(
     // With password checking toggled off (admin control), the username alone
     // authenticates; the client still sends a password, it is just ignored.
     if (exam.passwordRequired) {
-      const passwordOk = await Bun.password.verify(password, participant.secretHash);
+      const passwordOk = await verifyPassword(password, participant.secretHash);
       if (!passwordOk) throw new HttpError(401, "Invalid username or password");
     }
 
