@@ -1,0 +1,4 @@
+# Saved plans embed the RDS password; run markers are per-session.
+tfplan*
+.run-*
+.apply-started

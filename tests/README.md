@@ -10,6 +10,7 @@ tests/
   load/scale.js              k6 capacity test: real client cadence, 5k..15k VUs, herd profile
   load/calibrate.ts          CPU-ms per request (API, Postgres, Redis) for server sizing
   load/argon2-bench.ts       login password-hash cost on a given machine
+  load/aws_summary.py        tables from one AWS run collected by terraform/loadtest/run.sh
   load/results/              raw calibration output (17 Dec 2026)
   integration/               plain `bun run` correctness scripts (assert-style)
     _lib.ts                  shared fetch/login/assert helpers + API contract
@@ -175,6 +176,10 @@ participant count in `seed.ts` for a true 1500-unique run.
 fails on any lost answer. Sizing, thresholds and the run procedure are in
 [`docs/SCALE_SINGLE_SERVER.md`](../docs/SCALE_SINGLE_SERVER.md) and
 [`docs/SCALE_ROUTED_MULTI_SERVER.md`](../docs/SCALE_ROUTED_MULTI_SERVER.md).
+
+The AWS test stack that produced their numbers is `terraform/loadtest/`
+(separate state; `run.sh` drives runs over SSM). Raw results of the 17 Dec 2026
+runs are in `load/results/aws/`.
 
 ---
 
