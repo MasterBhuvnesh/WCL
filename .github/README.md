@@ -194,6 +194,8 @@ works well for both).
 
 Each app ships a `.env.example` describing its configuration and a README
 with the details. Everything defaults to the local API at port 4000.
+[docs/LOCAL_TESTING.md](../docs/LOCAL_TESTING.md) is the full step-by-step
+guide, including test accounts and automated tests.
 
 ## Production
 
