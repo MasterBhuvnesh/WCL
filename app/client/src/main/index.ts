@@ -169,8 +169,8 @@ app.whenReady().then(() => {
 
   ipcMain.on('window-close', () => {
     if (!lockdown.allowWindowControl()) return
-    const win = BrowserWindow.getFocusedWindow()
-    if (win) win.close()
+    // Not getFocusedWindow(): the post-exam auto-close must work without focus.
+    mainWindow?.close()
   })
 
   // Unix machines - Linux and Mac
