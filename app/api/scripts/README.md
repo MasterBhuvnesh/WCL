@@ -74,6 +74,42 @@ serves tickets from these rows joined with participants; exam-wide details
 
 ---
 
+## Leaderboard report (`report:leaderboard`)
+
+Fills candidate details from the master list into a leaderboard exported from
+the admin panel, matched on username, and writes a new Excel file. It only
+reads and writes files; it does not use the database or the `.env` file.
+
+```bash
+cd app/api
+bun run report:leaderboard <leaderboard.csv|xlsx> [output.xlsx] [master.xlsx]
+
+# Example
+bun run report:leaderboard "C:/Users/me/Downloads/leaderboard-WCL-EXAM.csv"
+```
+
+| File | Default path (from the repository root) |
+|---|---|
+| Leaderboard (input) | none, always required |
+| Master list (input) | `report/csv/candidates.master.list.xlsx` |
+| **Report (output)** | **`report/csv/leaderboard.details.xlsx`** |
+
+The full output path is printed after each run. Git ignores the `report/`
+folder, so candidate details are not committed.
+
+Output columns: RANK, EIS NO, NAME OF THE EXECUTIVE, DISCIPLINE, GRADE, PLACE
+OF POSTING, DURATION, DURATION SECONDS, SCORE, STARTED AT, SUBMITTED AT.
+
+- The master list must have the columns `USER NAME`, `DISPLAY NAME`,
+  `DISCIPLINE`, `GRADE`, and `PLACE OF POSTING`.
+- A username that is not in the master list stays in the report with blank
+  details and is listed at the end of the run.
+- Each run overwrites the output file. Close it in Excel first, or pass a
+  different output name to keep the earlier copy.
+- If a required column is missing, the script names it and writes nothing.
+
+---
+
 ## Preparing the spreadsheet
 
 - **Leading zeros:** format the `username` and `seat_no` columns as Text in

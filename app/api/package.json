@@ -25,6 +25,7 @@
     "import:questions": "bun scripts/import-questions.ts",
     "import:participants": "bun scripts/import-participants.ts",
     "import:seats": "bun scripts/import-hallticket-seats.ts",
+    "report:leaderboard": "bun scripts/leaderboard-report.ts",
     "clean": "bun scripts/clean.ts",
     "wipe": "bun scripts/wipe.ts"
   },

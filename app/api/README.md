@@ -178,6 +178,7 @@ data (PostgreSQL and Redis) and reseeds from scratch.
 | `bun run import:questions <file> [examId]` | Bulk-load questions (with images) from CSV or XLSX. |
 | `bun run import:participants <file>` | Bulk-load participants from CSV or XLSX. |
 | `bun run import:seats <file>` | Bulk-load hall-ticket seat allocations from CSV or XLSX. |
+| `bun run report:leaderboard <file>` | Add candidate details to an exported leaderboard; writes `report/csv/leaderboard.details.xlsx`. |
 | `bun run clean <target> [--yes]` | Remove imported data; preview by default. |
 
 The importers validate the whole file first, report every error at once, and
