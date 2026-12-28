@@ -35,7 +35,7 @@ import {
   type AuthedRequest,
 } from "../http/middleware.ts";
 import { redis } from "../redis.ts";
-import { audit, authenticator, csvField, iso, rebuildLeaderboard } from "../services/admin/helpers.ts";
+import { audit, authenticator, csvField, iso } from "../services/admin/helpers.ts";
 import { cacheParticipant } from "../services/exam.ts";
 
 /**
@@ -187,47 +187,47 @@ adminRouter.post(
 
 // --- 3. Leaderboard ------------------------------------------------------
 
+/**
+ * Ranked results: highest score first, then least time taken. Candidates equal
+ * on both share a rank. Time stops at the deadline, so the auto-submit sweep's
+ * delay never affects a rank.
+ */
+function leaderboardRows(examId: string) {
+  const durationSeconds = sql<number | null>`floor(extract(epoch from least(${examSessions.submittedAt}, ${examSessions.deadlineAt}) - ${examSessions.startedAt}))::int`;
+  return db
+    .select({
+      rank: sql<number>`(rank() over (order by ${results.score} desc, ${durationSeconds}))::int`,
+      participantId: results.participantId,
+      username: participants.username,
+      displayName: participants.displayName,
+      durationSeconds,
+      score: results.score,
+      startedAt: examSessions.startedAt,
+      submittedAt: examSessions.submittedAt,
+    })
+    .from(results)
+    .innerJoin(examSessions, eq(results.sessionId, examSessions.id))
+    .innerJoin(participants, eq(results.participantId, participants.id))
+    .where(eq(results.examId, examId))
+    .orderBy(desc(results.score), durationSeconds, participants.username);
+}
+
 adminRouter.get(
   "/leaderboard",
   h(async (req, res) => {
     const examId = (req.query.examId as string) || DEFAULT_EXAM_ID;
     const limit = clampInt(req.query.limit, 50, 1, 200);
     const offset = clampInt(req.query.offset, 0, 0, Number.MAX_SAFE_INTEGER);
-    const key = `leaderboard:${examId}`;
-
-    let total = await redis.zcard(key);
-    if (total === 0) {
-      await rebuildLeaderboard(examId);
-      total = await redis.zcard(key);
-    }
-    const flat = await redis.zrevrange(key, offset, offset + limit - 1, "WITHSCORES");
-
-    const ids: string[] = [];
-    for (let i = 0; i < flat.length; i += 2) ids.push(flat[i]);
-    const names = ids.length
-      ? await db
-          .select({
-            id: participants.id,
-            username: participants.username,
-            displayName: participants.displayName,
-          })
-          .from(participants)
-          .where(inArray(participants.id, ids))
-      : [];
-    const nameById = new Map(names.map((n) => [n.id, n]));
-
-    const entries = [];
-    for (let i = 0; i < flat.length; i += 2) {
-      const participantId = flat[i];
-      const p = nameById.get(participantId);
-      entries.push({
-        rank: offset + i / 2 + 1,
-        participantId,
-        username: p?.username ?? participantId,
-        displayName: p?.displayName ?? null,
-        score: Number(flat[i + 1]),
-      });
-    }
+    const [{ total }] = await db
+      .select({ total: count() })
+      .from(results)
+      .where(eq(results.examId, examId));
+    const rows = await leaderboardRows(examId).limit(limit).offset(offset);
+    const entries = rows.map((r) => ({
+      ...r,
+      startedAt: iso(r.startedAt),
+      submittedAt: iso(r.submittedAt),
+    }));
     res.json({ examId, total, entries });
   }),
 );
@@ -432,8 +432,7 @@ adminRouter.patch(
       .where(eq(results.sessionId, sessionId))
       .returning();
 
-    // Keep the leaderboard ZSET and any live admin view in sync with the edit.
-    await redis.zadd(`leaderboard:${existing.examId}`, finalScore, existing.participantId);
+    // Tell live admin views to refresh the leaderboard.
     const [participant] = await db
       .select({ username: participants.username })
       .from(participants)
@@ -508,30 +507,35 @@ adminRouter.get(
   "/export/leaderboard.csv",
   h(async (req, res) => {
     const examId = (req.query.examId as string) || DEFAULT_EXAM_ID;
-    const key = `leaderboard:${examId}`;
-
-    if ((await redis.zcard(key)) === 0) await rebuildLeaderboard(examId);
-    const flat = await redis.zrevrange(key, 0, -1, "WITHSCORES");
-
-    const ids: string[] = [];
-    for (let i = 0; i < flat.length; i += 2) ids.push(flat[i]);
-    const names = ids.length
-      ? await db
-          .select({
-            id: participants.id,
-            username: participants.username,
-            displayName: participants.displayName,
-          })
-          .from(participants)
-          .where(inArray(participants.id, ids))
-      : [];
-    const nameById = new Map(names.map((n) => [n.id, n]));
-
-    const lines = [["Rank", "Username", "Name", "Score"].join(",")];
-    for (let i = 0; i < flat.length; i += 2) {
-      const p = nameById.get(flat[i]);
+    const rows = await leaderboardRows(examId);
+    const header = [
+      "Rank",
+      "Username",
+      "Name",
+      "Duration",
+      "Duration (sec)",
+      "Score",
+      "Started at",
+      "Submitted at",
+    ];
+    // Time only, in exam-centre time (the server clock is UTC).
+    const time = (d: Date | null) => d?.toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata" });
+    const lines = [header.join(",")];
+    for (const r of rows) {
       lines.push(
-        [i / 2 + 1, p?.username ?? flat[i], p?.displayName ?? "", Number(flat[i + 1])]
+        [
+          r.rank,
+          r.username,
+          r.displayName,
+          // HH:MM:SS
+          r.durationSeconds === null
+            ? ""
+            : new Date(r.durationSeconds * 1000).toISOString().slice(11, 19),
+          r.durationSeconds,
+          r.score,
+          time(r.startedAt),
+          time(r.submittedAt),
+        ]
           .map(csvField)
           .join(","),
       );
@@ -549,7 +553,7 @@ adminRouter.post(
   h(async (req, res) => {
     const sessionId = req.params.sessionId;
     const [session] = await db
-      .select({ examId: examSessions.examId, participantId: examSessions.participantId })
+      .select({ examId: examSessions.examId })
       .from(examSessions)
       .where(eq(examSessions.id, sessionId))
       .limit(1);
@@ -570,7 +574,6 @@ adminRouter.post(
       .where(eq(examSessions.id, sessionId));
 
     await redis.del(`session:${sessionId}`, `deadline:${sessionId}`);
-    await redis.zrem(`leaderboard:${session.examId}`, session.participantId);
 
     await audit(req.admin!.adminId, "session-reset", sessionId, { examId: session.examId });
     res.json({ ok: true });

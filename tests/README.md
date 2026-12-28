@@ -18,6 +18,7 @@ tests/
     stale-write.test.ts      monotonic client_seq guard
     deadline.test.ts         deadline enforcement + auto-submit (fast-clock)
     offline-sync.test.ts     before-deadline buffered answers sync at the boundary
+    leaderboard.test.ts      rank by score, then least time taken
   README.md
 ```
 
@@ -81,6 +82,7 @@ wait out.
 # Real-clock instance (e.g. :4000) — timing-independent:
 BASE_URL=http://localhost:4000 bun tests/integration/resume.test.ts
 BASE_URL=http://localhost:4000 bun tests/integration/stale-write.test.ts
+BASE_URL=http://localhost:4000 bun tests/integration/leaderboard.test.ts
 
 # Fast-clock instance (CLOCK_MULTIPLIER=360, e.g. :4600) — needs a short exam:
 BASE_URL=http://localhost:4600 bun tests/integration/deadline.test.ts
@@ -90,7 +92,7 @@ BASE_URL=http://localhost:4600 bun tests/integration/offline-sync.test.ts
 They are **re-runnable**: each resets its candidate's session first via the
 admin API (`/admin/sessions/:id/reset` + `/admin/sessions/:id/release-device`),
 so no `seed --fresh` is required between runs. Dedicated candidates
-`user695`..`user698` are used so they never collide with a low-numbered load run
+`user692`..`user698` are used so they never collide with a low-numbered load run
 (override with `RESUME_USER` / `STALE_USER` / `DEADLINE_USER` / `OFFLINE_USER`).
 
 Env knobs (all optional, sane defaults): `BASE_URL`, `EXAM_ID`,

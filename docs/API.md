@@ -352,7 +352,7 @@ Scan `otpauthUrl` in an authenticator app; from then on login requires `totp`.
 
 ### GET /admin/leaderboard?examId=WCL-EXAM&limit=50&offset=0
 
-Paged leaderboard from Redis (rebuilt from the DB automatically if empty).
+Paged leaderboard, computed from the graded results. Ranked by highest score, then least time taken; candidates equal on both share a rank (1, 2, 2, 4). `durationSeconds` runs from start to submission, capped at the deadline.
 
 **Response `200`**
 
@@ -361,7 +361,7 @@ Paged leaderboard from Redis (rebuilt from the DB automatically if empty).
   "examId": "WCL-EXAM",
   "total": 700,
   "entries": [
-    { "rank": 1, "participantId": "a1b2...", "username": "user042", "displayName": "Jane Doe", "score": 58 }
+    { "rank": 1, "participantId": "a1b2...", "username": "user042", "displayName": "Jane Doe", "durationSeconds": 2530, "score": 58, "startedAt": "2026-07-26T04:30:00.000Z", "submittedAt": "2026-07-26T05:12:10.000Z" }
   ]
 }
 ```
@@ -471,7 +471,7 @@ CSV download of the results list. Response is `text/csv`, columns: Username, Exa
 
 ### GET /admin/export/leaderboard.csv?examId=WCL-EXAM
 
-CSV download of the full leaderboard (all ranked entries, not paged). Response is `text/csv`, columns: Rank, Username, Name, Score.
+CSV download of the full leaderboard (all ranked entries, not paged). Response is `text/csv`, columns: Rank, Username, Name, Duration (HH:MM:SS), Duration (sec), Score, Started at, Submitted at (both HH:MM:SS, India time).
 
 ### POST /admin/sessions/:sessionId/reset
 

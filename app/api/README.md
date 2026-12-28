@@ -27,9 +27,7 @@ hall-ticket data.
   `drizzle/` and are applied with `bun run db:migrate`.
 - **Redis** carries the hot state: `session:{id}` (cached candidate session),
   `bank:{examId}` (question bank cache, 600 second TTL, invalidated by admin
-  question edits and by the question importer), `leaderboard:{examId}`
-  (sorted set behind the leaderboard and its CSV export), rate-limit buckets,
-  and a `wcl:*` pub/sub namespace.
+  question edits and by the question importer), rate-limit buckets, and a `wcl:*` pub/sub namespace.
 - **Admin live updates**: a single Redis subscriber (`PSUBSCRIBE wcl:*`) fans
   events out to admin panels connected on the `/admin/ws` WebSocket.
 - **Server-authoritative time.** Deadlines are computed and enforced on the
@@ -112,7 +110,7 @@ Administrative (bearer token from `/admin/login`; TOTP MFA once enrolled):
 | GET | `/admin/hallticket` | Seat allocations joined with participants. |
 | GET | `/admin/results` / `/admin/results/:sessionId` | Result list and per-session review. |
 | PATCH | `/admin/results/:sessionId` | Override a final score (audited). |
-| GET | `/admin/leaderboard` | Ranked scores. |
+| GET | `/admin/leaderboard` | Results ranked by score, then least time taken. |
 | GET | `/admin/export/results.csv` / `/admin/export/leaderboard.csv` | CSV exports. |
 | GET | `/admin/integrity-events` | Integrity events for review. |
 | WS | `/admin/ws` | Live event stream for the admin panel. |

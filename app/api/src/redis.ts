@@ -5,7 +5,6 @@
  * Key conventions:
  *   session:{sessionId}        JSON session cache (TTL: token lifetime)
  *   deadline:{sessionId}       deadline epoch millis (TTL past deadline)
- *   leaderboard:{examId}       sorted set: member participantId, score result score
  *   rl:{bucket}:{key}          fixed-window rate-limit counters
  *   idem:{key}                 idempotency guards
  * Pub/sub channels:

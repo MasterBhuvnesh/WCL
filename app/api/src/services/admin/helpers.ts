@@ -1,16 +1,14 @@
 /**
  * Shared helpers for the admin router: audit logging, a thin TOTP wrapper over
- * otplib's functional API, leaderboard reconstruction from durable results, and
+ * otplib's functional API, and
  * RFC 4180 CSV field encoding. Kept out of the router to keep route handlers
  * focused on request/response shaping.
  */
 
-import { eq } from "drizzle-orm";
 import { generateSecret, generateURI, verify } from "otplib";
 import { db } from "../../db/index.ts";
-import { auditLogs, results } from "../../db/schema.ts";
+import { auditLogs } from "../../db/schema.ts";
 import { logger } from "../../logger.ts";
-import { redis } from "../../redis.ts";
 
 /**
  * Compatibility shim exposing the classic otplib `authenticator` surface on top
@@ -51,23 +49,6 @@ export async function audit(
   } catch (error) {
     logger.warn({ err: error, action, target }, "audit log insert failed");
   }
-}
-
-/**
- * Rebuild the Redis leaderboard ZSET for an exam from the durable results table.
- * Used to self-heal when the cache is cold but graded results exist.
- */
-export async function rebuildLeaderboard(examId: string): Promise<void> {
-  const rows = await db
-    .select({ participantId: results.participantId, score: results.score })
-    .from(results)
-    .where(eq(results.examId, examId));
-  if (rows.length === 0) return;
-  const args: (string | number)[] = [];
-  for (const row of rows) {
-    args.push(row.score, row.participantId);
-  }
-  await redis.zadd(`leaderboard:${examId}`, ...args);
 }
 
 /** Encode a single CSV field per RFC 4180 (quote when it contains , " CR or LF). */

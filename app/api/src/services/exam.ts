@@ -404,7 +404,7 @@ export async function finalize(
   return { status: claimed.status, submittedAt: submittedAt.toISOString() };
 }
 
-/** Grade the claimed session and fan the result out to DB and Redis. */
+/** Grade the claimed session and persist the result, then notify live admin views. */
 async function gradeAndPersist(session: SessionRow): Promise<void> {
   const bank = await getBank(session.examId);
   const bankById = new Map(bank.map((q) => [q.questionId, q]));
@@ -467,7 +467,6 @@ async function gradeAndPersist(session: SessionRow): Promise<void> {
       set: { score, maxScore, correct, wrong, unanswered, gradedAt: new Date() },
     });
 
-  await redis.zadd(`leaderboard:${session.examId}`, score, session.participantId);
   await redis.publish(
     `wcl:leaderboard:${session.examId}`,
     JSON.stringify({ participantId: session.participantId, username, score, maxScore, submittedAt: submittedAtIso }),
