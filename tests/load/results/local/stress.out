@@ -1,0 +1,140 @@
+ Image wcl-loadtest-api:local Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 511B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 773B 0.0s done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/oven/bun:1-slim
+#3 DONE 0.1s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 87B 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 2.25kB 0.0s done
+#5 DONE 0.0s
+
+#6 [1/8] FROM docker.io/oven/bun:1-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d
+#6 resolve docker.io/oven/bun:1-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d 0.1s done
+#6 DONE 0.1s
+
+#7 [2/8] WORKDIR /app
+#7 CACHED
+
+#8 [3/8] COPY package.json bun.lock ./
+#8 CACHED
+
+#9 [6/8] COPY drizzle ./drizzle
+#9 CACHED
+
+#10 [7/8] COPY src ./src
+#10 CACHED
+
+#11 [4/8] RUN bun install --frozen-lockfile
+#11 CACHED
+
+#12 [5/8] COPY tsconfig.json drizzle.config.ts ./
+#12 CACHED
+
+#13 [8/8] COPY scripts ./scripts
+#13 CACHED
+
+#14 exporting to image
+#14 exporting layers done
+#14 exporting manifest sha256:b033aa5a7da2e44f4643ede5d0cf97969065a2245a04a81ef7833e29c74f13a1 done
+#14 exporting config sha256:26760ecc4b0758a3a282f2417b74ad4b946addc92d676e1d1b2c55b5c712c377 done
+#14 exporting attestation manifest sha256:32cff8a9a6f2dddd820220fce11beacffb80c8cfe3ccee9b38e3cb52f5baacc6 0.0s done
+#14 exporting manifest list sha256:7ef841aa4338cb583285fd1f7d2aac7ccc303a74e2bcc972287c23c450359229 0.0s done
+#14 naming to docker.io/library/wcl-loadtest-api:local
+#14 naming to docker.io/library/wcl-loadtest-api:local done
+#14 unpacking to docker.io/library/wcl-loadtest-api:local 0.0s done
+#14 DONE 0.2s
+
+#15 resolving provenance for metadata file
+#15 DONE 0.0s
+ Image wcl-loadtest-api:local Built 
+ Container wcl-loadtest-postgres-1 Running 
+ Container wcl-loadtest-redis-1 Running 
+ Container wcl-loadtest-postgres-1 Waiting 
+ Container wcl-loadtest-redis-1 Waiting 
+ Container wcl-loadtest-postgres-1 Healthy 
+ Container wcl-loadtest-redis-1 Healthy 
+ Container wcl-loadtest-redis-1 Running 
+ Container wcl-loadtest-postgres-1 Running 
+ Container wcl-loadtest-api-run-9bcf84f5fa28 Creating 
+ Container wcl-loadtest-api-run-9bcf84f5fa28 Created 
+$ drizzle-kit migrate
+Development credentials:
+  Candidates: user001 .. user5001  / wclrbu2026  (examId WCL-EXAM)
+  Admin:      admin@wcl.local      / adminpass
+--------------------------------------------------
+ Container wcl-loadtest-redis-1 Running 
+ Container wcl-loadtest-api-1 Running 
+ Container wcl-loadtest-api-2 Running 
+ Container wcl-loadtest-api-3 Running 
+ Container wcl-loadtest-api-4 Running 
+ Container wcl-loadtest-api-5 Running 
+ Container wcl-loadtest-api-6 Running 
+ Container wcl-loadtest-postgres-1 Running 
+ Container wcl-loadtest-postgres-1 Waiting 
+ Container wcl-loadtest-redis-1 Waiting 
+ Container wcl-loadtest-api-4 Waiting 
+ Container wcl-loadtest-api-5 Waiting 
+ Container wcl-loadtest-api-6 Waiting 
+ Container wcl-loadtest-api-1 Waiting 
+ Container wcl-loadtest-api-3 Waiting 
+ Container wcl-loadtest-api-2 Waiting 
+ Container wcl-loadtest-api-4 Healthy 
+ Container wcl-loadtest-api-5 Healthy 
+ Container wcl-loadtest-api-6 Healthy 
+ Container wcl-loadtest-api-1 Healthy 
+ Container wcl-loadtest-api-3 Healthy 
+ Container wcl-loadtest-api-2 Healthy 
+ Container wcl-loadtest-postgres-1 Healthy 
+ Container wcl-loadtest-redis-1 Healthy 
+start=2026-12-22T15:43:58Z start_at=1797954928 agents=3 total=5001
+agent 0 exit 0
+agent 1 exit 0
+agent 2 exit 0
+## stress
+
+### k6 (3 agent(s))
+
+| Metric | Value |
+|---|---|
+| Candidates (iterations) | 5,001 |
+| HTTP requests | 323,084 |
+| Mean request rate over the whole run, all agents | 240.5 req/s |
+| HTTP failures (non-2xx/3xx) | 0 (0.0000%) |
+| Script errors (unexpected status) | 0 |
+| 429 rate-limited | 0 |
+| Answers lost | 0 |
+| Auto-submitted by server | 1,711 |
+| Logged in after exam start | 0 |
+| Checks failed | 0 of 318,083 |
+| Thresholds crossed | none |
+
+| Endpoint (ms) | med | p(95) | p(99) | max |
+|---|---|---|---|---|
+| login | 11.4 | 26.6 | 61.3 | 1,253.5 |
+| begin | 8.3 | 17.4 | 23.6 | 63.1 |
+| manifest | 2.5 | 6.2 | 9.5 | 28.8 |
+| heartbeat | 2.4 | 7.3 | 12.2 | 270.5 |
+| submit | 12.5 | 26.4 | 58.1 | 154.3 |
+
+### Host CPU (5 s samples, % of all the host's vCPUs)
+
+| Statistic | API host |
+|---|---|
+| Samples | 163 |
+| Max | 29.2% |
+| p99 | 25.5% |
+| p95 | 19.8% |
+| Mean while busy (>5%) | 15.7% |
+| Samples above 50% | 0 |
+| Busiest API container, max (100% = 1 vCPU) | 93% |
+

@@ -1,0 +1,13 @@
+=== stress 15:43:39
+| Samples above 50% | 0 |
+| Busiest API container, max (100% = 1 vCPU) | 93% |
+
+=== small-worst 16:06:31
+| Samples above 50% | 6 |
+| Busiest API container, max (100% = 1 vCPU) | 206% |
+
+=== small-herd 16:31:49
+ Container wcl-loadtest-postgres-1 Healthy 
+start=2026-12-22T16:32:12Z start_at=1797957222 agents=3 total=5001
+agent 0 exit 137
+=== planb 16:38:54

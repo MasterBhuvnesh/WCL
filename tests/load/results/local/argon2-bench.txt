@@ -1,0 +1,11 @@
+## native bun 1.4.4, Windows host
+hash params: m=65536,t=2,p=1  cores: 16
+in flight   1: 360.0 CPU-ms/verify, 3.0 verifies/s, 1.06 cores busy (7% of machine)
+in flight  16: 502.9 CPU-ms/verify, 13.7 verifies/s, 6.88 cores busy (43% of machine)
+in flight  64: 375.0 CPU-ms/verify, 16.3 verifies/s, 6.11 cores busy (38% of machine)
+
+## oven/bun:1-slim in Docker VM
+hash params: m=65536,t=2,p=1  cores: 16
+in flight   1: 230.4 CPU-ms/verify, 4.3 verifies/s, 1.00 cores busy (6% of machine)
+in flight  16: 717.7 CPU-ms/verify, 16.9 verifies/s, 12.16 cores busy (76% of machine)
+in flight  64: 521.6 CPU-ms/verify, 26.1 verifies/s, 13.61 cores busy (85% of machine)

@@ -1,0 +1,48 @@
+# Local copy of terraform/loadtest: Postgres, Redis and 6 API containers (Plan A),
+# plus 3 building groups of 2 (Plan B, profile planb). Nothing is published on
+# the host and nothing here reads app/api/.env (that file is production).
+# k6 agents join this network from run.sh; Docker DNS spreads them over replicas.
+
+x-api: &api
+  build: ../../../app/api
+  image: wcl-loadtest-api:local
+  restart: unless-stopped
+  depends_on: [postgres, redis]
+  environment: &api-env
+    NODE_ENV: production
+    PORT: "4000"
+    DATABASE_URL: postgres://wcl:wcl@postgres:5432/wcl
+    REDIS_URL: redis://redis:6379
+    JWT_SECRET: local-loadtest-jwt
+    ADMIN_PASSWORD: local-loadtest-admin
+    PARTICIPANT_PASSWORD: wclrbu2026
+    DB_POOL_MAX: "10"
+    # Agents talk to the containers directly, so req.ip is the agent's own IP.
+    TRUST_PROXY_HOPS: "0"
+    LOG_LEVEL: warn
+    METRICS_TOKEN: calib
+    CLOCK_MULTIPLIER: ${CLOCK_MULTIPLIER:-6}
+
+services:
+  postgres:
+    image: postgres:16
+    command: postgres -c max_connections=300
+    environment: { POSTGRES_USER: wcl, POSTGRES_PASSWORD: wcl, POSTGRES_DB: wcl }
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wcl -d wcl"]
+      interval: 2s
+      retries: 30
+
+  redis:
+    image: redis:7
+
+  api:
+    <<: *api
+    deploy: { replicas: 6 }
+
+  api-a: &building
+    <<: *api
+    profiles: [planb]
+    deploy: { replicas: 2 }
+  api-b: *building
+  api-c: *building
